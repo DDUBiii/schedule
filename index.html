@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>주간 일정 조율</title>
+
+<style>
+
+body{
+font-family:sans-serif;
+max-width:900px;
+margin:auto;
+padding:20px;
+}
+
+table{
+border-collapse:collapse;
+width:100%;
+}
+
+td,th{
+border:1px solid #ccc;
+padding:6px;
+text-align:center;
+}
+
+button{
+margin-top:15px;
+padding:10px 20px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h2>주간 일정 체크</h2>
+
+<label>이름 선택</label>
+<select id="name"></select>
+
+<div id="grid"></div>
+
+<button onclick="save()">제출</button>
+<button onclick="calculate()">결과 보기</button>
+
+<h3>결과</h3>
+<pre id="result"></pre>
+
+<script>
+
+const people = ["짜룡","루비","멀록","뚜비","뎅식","뚜루","호웅","카림"]
+
+const days = ["수","목","금","토","일","월","화"]
+const times = ["20","21","22","23"]
+
+const nameSelect = document.getElementById("name")
+
+people.forEach(p=>{
+let o=document.createElement("option")
+o.value=p
+o.text=p
+nameSelect.appendChild(o)
+})
+
+function createGrid(){
+
+let html="<table>"
+html+="<tr><th></th>"
+
+times.forEach(t=>{
+html+=`<th>${t}</th>`
+})
+
+html+="</tr>"
+
+days.forEach(d=>{
+
+html+=`<tr><th>${d}</th>`
+
+times.forEach(t=>{
+html+=`<td><input type="checkbox" id="${d}_${t}"></td>`
+})
+
+html+="</tr>"
+
+})
+
+html+="</table>"
+
+document.getElementById("grid").innerHTML=html
+
+}
+
+createGrid()
+
+async function save(){
+
+let name=nameSelect.value
+let data=[]
+
+days.forEach(d=>{
+times.forEach(t=>{
+
+let id=`${d}_${t}`
+
+if(document.getElementById(id).checked){
+data.push(id)
+}
+
+})
+})
+
+let text = name + ":" + data.join(",")
+
+await fetch("https://api.github.com/repos/DDUBiii/schedule/issues",{
+method:"POST",
+headers:{
+"Accept":"application/vnd.github+json",
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+title:name,
+body:text
+})
+})
+
+alert("제출 완료")
+
+}
+
+async function calculate(){
+
+let res = await fetch("https://api.github.com/repos/DDUBiii/schedule/issues")
+
+let issues = await res.json()
+
+let data={}
+
+issues.forEach(i=>{
+let parts=i.body.split(":")
+data[parts[0]]=parts[1].split(",")
+})
+
+let result=""
+
+days.forEach(d=>{
+times.forEach(t=>{
+
+let key=`${d}_${t}`
+
+let ok=people.every(p=>data[p]?.includes(key))
+
+if(ok){
+result+=`전체 가능 : ${d} ${t}시\n`
+}
+
+})
+})
+
+document.getElementById("result").textContent=result
+
+}
+
+</script>
+
+</body>
+</html>
